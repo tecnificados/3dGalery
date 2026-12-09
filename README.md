@@ -56,3 +56,9 @@ web\gradlew.bat -p web buildWeb
 ```
 
 Si tu JDK 21 está instalado en otra carpeta, ajusta `JAVA_HOME`. Cuando Gradle muestre `BUILD SUCCESSFUL`, la compilación actualizada estará en `web/build/site/`. Si el servidor sigue en marcha, pulsa **Ctrl+F5** en la galería para cargar la versión nueva. Si está detenido, arráncalo con el comando de arriba.
+
+### Publicar con GitHub Pages
+
+En GitHub, abre **Settings → Pages** y selecciona **GitHub Actions** como origen. El flujo `.github/workflows/pages.yml` usa JDK 21, ejecuta `buildWeb` y publica `web/build/site/` cuando subes cambios a `main`.
+
+Puedes lanzarlo manualmente desde **Actions → Publicar galería web → Run workflow** y comprobar el enlace en el resultado del trabajo `deploy`.

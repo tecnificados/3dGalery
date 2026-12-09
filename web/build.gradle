@@ -12,6 +12,7 @@ dependencies {
     implementation 'org.ngengine:jme3-core:0.2.0'
     implementation 'org.ngengine:nge-platform-common:0.2.2'
     implementation 'org.teavm:teavm-core:0.13.0-nge'
+    implementation 'org.teavm:teavm-jso:0.13.0-nge'
     implementation 'org.ngengine:nge-web:0.2.0'
     implementation 'org.ngengine:nge-platform-teavm:0.2.2'
     implementation 'org.teavm:teavm-classlib:0.13.0-nge'
