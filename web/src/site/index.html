@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Galería 3D</title>
+  <style>
+    body { margin: 0; overflow: hidden; background: #243849; color: white; font: 1rem system-ui; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+    #status { position: fixed; inset: auto 1rem 1rem; }
+    #fullscreen { position: fixed; bottom: 1rem; right: 1rem; padding: .6rem 1rem; }
+  </style>
+</head>
+<body>
+  <canvas id="nge" aria-label="Galería 3D"></canvas>
+  <p id="status" role="status">Cargando la galería…</p>
+  <button id="fullscreen" type="button" hidden>Pantalla completa</button>
+  <script type="module">
+    const canvas = document.querySelector('#nge');
+    const status = document.querySelector('#status');
+    const fullscreen = document.querySelector('#fullscreen');
+
+    // El modo desincronizado de NGE puede dejar el canvas negro con ANGLE en Windows.
+    const getContext = canvas.getContext.bind(canvas);
+    canvas.getContext = (type, options) => getContext(
+      type, type === 'webgl2' ? { ...options, desynchronized: false } : options
+    );
+    function updateLabels() {
+      const english = document.title === '3D Gallery';
+      document.documentElement.lang = english ? 'en' : 'es';
+      canvas.setAttribute('aria-label', document.title);
+      fullscreen.textContent = document.fullscreenElement
+        ? (english ? 'Exit fullscreen' : 'Salir de pantalla completa')
+        : (english ? 'Fullscreen' : 'Pantalla completa');
+    }
+    new MutationObserver(updateLabels).observe(document.querySelector('title'), { childList: true });
+    document.addEventListener('fullscreenchange', updateLabels);
+    updateLabels();
+
+    fullscreen.addEventListener('click', async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+        status.hidden = true;
+      } catch {
+        status.textContent = document.documentElement.lang === 'en'
+          ? 'The browser denied fullscreen.'
+          : 'El navegador no permitió activar la pantalla completa.';
+        status.hidden = false;
+      }
+    });
+
+    try {
+      const { default: launch } = await import('./launcher.js');
+      await launch({ runInWebWorker: false, showFullScreenButton: false });
+      status.hidden = true;
+      fullscreen.hidden = !document.fullscreenEnabled;
+    } catch (error) {
+      status.textContent = 'No se pudo iniciar la galería.';
+      console.error(error);
+    }
+  </script>
+</body>
+</html>

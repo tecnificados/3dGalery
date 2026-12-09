@@ -1,4 +1,17 @@
-target/
+# Salidas y cachés de Maven y Gradle
+/target/
+/web/build/
+/web/.gradle/
+
+# Configuración local del IDE
 .classpath
 .project
 .settings/
+.idea/
+*.iml
+.vscode/
+
+# Archivos locales del sistema y registros de ejecución
+.DS_Store
+Thumbs.db
+*.log

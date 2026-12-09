@@ -13,17 +13,15 @@ import com.jme3.scene.Geometry;
 import com.jme3.scene.Node;
 import com.jme3.scene.shape.Box;
 import com.jme3.scene.shape.Cylinder;
-import com.jme3.system.AppSettings;
-import com.jme3.system.lwjgl.LwjglWindow;
+import com.jme3.util.res.Resources;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.HashSet;
-import java.util.Locale;
-import java.util.ResourceBundle;
+import java.util.Properties;
 import java.util.Set;
-import org.lwjgl.sdl.SDLError;
-import org.lwjgl.sdl.SDLVideo;
 
-/** Aplicación de escritorio para recorrer una galería de arte en primera persona. */
-public final class Galeria extends SimpleApplication {
+/** Escena y controles compartidos de la galería en primera persona. */
+public class Galeria extends SimpleApplication {
     private static final float HALF_WIDTH = 6f;
     private static final float HALF_DEPTH = 5f;
     private static final float EYE_HEIGHT = 1.65f;
@@ -33,30 +31,15 @@ public final class Galeria extends SimpleApplication {
     private final BitmapText[] paintingLabels = new BitmapText[6];
     private BitmapText controls;
     private boolean english;
-    private boolean fullscreen = true;
+    private Properties spanish;
+    private Properties englishTexts;
 
-    /** Configura la ventana inicial y arranca el motor. */
-    public static void main(String[] args) {
-        AppSettings settings = new AppSettings(true);
-        settings.setTitle(texts(false).getString("title"));
-        settings.setResolution(1280, 800);
-        settings.setWindowSize(1280, 800);
-        settings.setFullscreenMode(AppSettings.FULLSCREEN_MODE_BORDERLESS_WINDOW);
-        settings.setFullscreen(true);
-        settings.setResizable(true);
-        settings.setGammaCorrection(false);
-        settings.setVSync(true);
-        settings.setAudioRenderer(null);
-
-        Galeria app = new Galeria();
-        app.setSettings(settings);
-        app.setShowSettings(false);
-        app.start();
-    }
 
     /** Prepara la cámara, construye la sala y registra los controles. */
     @Override
     public void simpleInitApp() {
+        spanish = loadTexts("galeria/textos.properties");
+        englishTexts = loadTexts("galeria/textos_en.properties");
         setDisplayFps(false);
         setDisplayStatView(false);
         cam.setLocation(new Vector3f(0, EYE_HEIGHT, 3.75f));
@@ -81,15 +64,13 @@ public final class Galeria extends SimpleApplication {
         bind("arrowBackward", KeyInput.KEY_DOWN);
         bind("arrowLeft", KeyInput.KEY_LEFT);
         bind("arrowRight", KeyInput.KEY_RIGHT);
-        bind("leftAlt", KeyInput.KEY_LMENU);
-        bind("rightAlt", KeyInput.KEY_RMENU);
-        inputManager.addMapping("toggleFullscreen", new KeyTrigger(KeyInput.KEY_RETURN),
-                new KeyTrigger(KeyInput.KEY_NUMPADENTER));
+        inputManager.addMapping("turnAround", new KeyTrigger(KeyInput.KEY_R));
         inputManager.addListener((ActionListener) (name, down, tpf) -> {
-            if (down && axis("leftAlt", "rightAlt") != 0) {
-                toggleFullscreen();
+            if (down) {
+                turnAround();
             }
-        }, "toggleFullscreen");
+        }, "turnAround");
+        configurePlatformControls();
 
         controls = new BitmapText(guiFont);
         controls.setSize(17);
@@ -104,36 +85,53 @@ public final class Galeria extends SimpleApplication {
         guiNode.attachChild(controls);
     }
 
-    /** Carga los textos de la galería para el idioma elegido, independientemente del sistema. */
-    private static ResourceBundle texts(boolean english) {
-        return ResourceBundle.getBundle("galeria.textos", english ? Locale.ENGLISH : Locale.ROOT,
-                ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES));
+    /** Lee un fichero de traducción desde los recursos del motor. */
+    private static Properties loadTexts(String path) {
+        try (InputStream stream = Resources.getResourceAsStream(path)) {
+            if (stream == null) {
+                throw new IllegalStateException("Falta el recurso " + path);
+            }
+            Properties texts = new Properties();
+            texts.load(stream);
+            return texts;
+        } catch (IOException error) {
+            throw new IllegalStateException("No se pudo leer " + path, error);
+        }
+    }
+
+    /** Devuelve el texto correspondiente al idioma activo. */
+    protected final String text(String key) {
+        return (english ? englishTexts : spanish).getProperty(key);
     }
 
     /** Traduce el título, la ayuda y las cartelas, y vuelve a centrar cada título en su cartela. */
     private void updateLanguage() {
-        ResourceBundle bundle = texts(english);
-        ((LwjglWindow) getContext()).setTitle(bundle.getString("title"));
-        controls.setText(bundle.getString("controls"));
+        getContext().setTitle(text("title"));
+        controls.setText(text(controlsKey()));
         for (int i = 0; i < paintingLabels.length; i++) {
             BitmapText label = paintingLabels[i];
-            label.setText(bundle.getString("painting." + i));
+            label.setText(text("painting." + i));
             label.setLocalTranslation(-label.getLineWidth() / 2, -0.97f + label.getLineHeight() / 2, 0.041f);
         }
     }
 
-    /** Alterna entre ventana y pantalla completa en la ventana SDL existente. */
-    private void toggleFullscreen() {
-        long window = ((LwjglWindow) getContext()).getWindowHandle();
-        if (SDLVideo.SDL_SetWindowFullscreen(window, !fullscreen)) {
-            fullscreen = !fullscreen;
-        } else {
-            System.err.println(texts(english).getString("fullscreen.error") + SDLError.SDL_GetError());
-        }
+    /** Gira la cámara 180 grados alrededor del eje vertical y conserva su inclinación. */
+    private void turnAround() {
+        Vector3f direction = cam.getDirection();
+        cam.lookAtDirection(new Vector3f(-direction.x, direction.y, -direction.z), Vector3f.UNIT_Y);
+    }
+
+    /** Permite al lanzador registrar atajos específicos de su plataforma. */
+    protected void configurePlatformControls() {
+    }
+
+    /** Devuelve la clave de la ayuda de controles para esta plataforma. */
+    protected String controlsKey() {
+        return "controls";
     }
 
     /** Registra una tecla y guarda si está pulsada para el movimiento continuo. */
-    private void bind(String name, int key) {
+    protected final void bind(String name, int key) {
         inputManager.addMapping(name, new KeyTrigger(key));
         inputManager.addListener((ActionListener) (action, down, tpf) -> {
             if (down) {
@@ -173,7 +171,7 @@ public final class Galeria extends SimpleApplication {
     }
 
     /** Devuelve 1 si alguna de las dos teclas de una acción está pulsada. */
-    private int axis(String primary, String alternate) {
+    protected final int axis(String primary, String alternate) {
         return pressed.contains(primary) || pressed.contains(alternate) ? 1 : 0;
     }
 

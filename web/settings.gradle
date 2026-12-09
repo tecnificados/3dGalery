@@ -1,0 +1,10 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+        maven { url = uri('https://maven.ngengine.org/riccardobl/teavm') }
+    }
+}
+
+rootProject.name = 'galeria-web'
+

@@ -26,7 +26,7 @@
                     <arguments>
                         <argument>-classpath</argument>
                         <classpath/>
-                        <argument>galeria.Galeria</argument>
+                        <argument>galeria.GaleriaEscritorio</argument>
                     </arguments>
                 </configuration>
             </plugin>
